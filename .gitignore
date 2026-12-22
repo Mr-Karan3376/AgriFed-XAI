@@ -1,0 +1,8 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+artifacts/crop_app.db
+.vscode/
+.DS_Store
+*.zip

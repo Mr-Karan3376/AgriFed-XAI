@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>FL Privacy Dashboard — AgriFed XAI</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.3/dist/chart.umd.min.js"></script>
+</head>
+<body id="dashboard-page">
+  <header class="navbar">
+    <div class="nav-inner">
+      <a href="/" class="brand">
+        <div class="brand-icon">🌱</div>
+        <div class="brand-text">
+          <h1 id="ui-app-title">AgriFed XAI</h1>
+          <p id="ui-app-subtitle">Privacy-First Federated Crop Recommendation with Explainable AI</p>
+        </div>
+      </a>
+      <div class="nav-controls">
+        <nav class="nav-links">
+          <a href="/" class="nav-link" id="ui-nav-recommend">Crop Advisor</a>
+          <a href="/dashboard" class="nav-link active" id="ui-nav-dashboard">FL Privacy Dashboard</a>
+        </nav>
+        <div class="lang-switcher" role="group" aria-label="Language Selector">
+          <button class="lang-btn active" data-lang="en">English</button>
+          <button class="lang-btn" data-lang="te">తెలుగు</button>
+          <button class="lang-btn" data-lang="hi">हिन्दी</button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <main class="container">
+    <div class="privacy-banner">
+      <span>🛡️ <span id="ui-dash-privacy">Raw farmer soil & weather data stays local on regional nodes; only model weights are aggregated via FedAvg.</span></span>
+      <div class="banner-actions">
+        <label class="dp-control" for="dp-noise-select">
+          <span id="ui-dash-dp-label">DP Noise (σ):</span>
+          <select id="dp-noise-select">
+            <option value="0.0">0.0 (Off)</option>
+            <option value="0.001">0.001 (Low)</option>
+            <option value="0.005">0.005 (Medium)</option>
+            <option value="0.02">0.02 (High)</option>
+          </select>
+        </label>
+        <button class="btn btn-primary btn-sm nowrap-btn" id="simulate-round-btn">
+          ⚡ <span id="ui-dash-run-round">Run Live FedAvg Round</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="status-banner" id="dash-status"></div>
+
+    <!-- Top KPIs -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label" id="ui-kpi-fl-acc">Federated Accuracy</div>
+        <div class="kpi-value" id="kpi-fl-acc">—</div>
+        <div class="kpi-sub" id="kpi-fl-f1">Macro-F1: —</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" id="ui-kpi-cent-acc">Centralized Baseline</div>
+        <div class="kpi-value" id="kpi-cent-acc">—</div>
+        <div class="kpi-sub" id="kpi-cent-loss">Test Loss: —</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" id="ui-kpi-rounds">FL Rounds Completed</div>
+        <div class="kpi-value" id="kpi-rounds">—</div>
+        <div class="kpi-sub" id="kpi-strategy">FedAvg</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" id="ui-kpi-nodes">Regional Agri-Hubs</div>
+        <div class="kpi-value" id="kpi-nodes">5</div>
+        <div class="kpi-sub" id="ui-kpi-raw-zero">0 Raw Rows Uploaded</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label" id="ui-kpi-preds">Predictions Served</div>
+        <div class="kpi-value" id="kpi-preds">—</div>
+        <div class="kpi-sub" id="kpi-contribs">Local Contributions: 0</div>
+      </div>
+    </section>
+
+    <!-- Training Curves -->
+    <section class="two-col">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" id="ui-chart-acc-title">Global Accuracy Across FL Rounds</h2>
+        </div>
+        <div class="chart-box">
+          <canvas id="fl-acc-chart"></canvas>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" id="ui-chart-loss-title">Global Loss Convergence</h2>
+        </div>
+        <div class="chart-box">
+          <canvas id="fl-loss-chart"></canvas>
+        </div>
+      </div>
+    </section>
+
+    <!-- Regional Nodes & Live Private Contribution -->
+    <section class="two-col">
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" id="ui-nodes-card-title">Regional Agri-Hub Private Nodes</h2>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th id="ui-th-node-id">Node ID</th>
+                <th id="ui-th-hub">Regional Hub</th>
+                <th id="ui-th-local-samples">Local Samples</th>
+                <th id="ui-th-unique-crops">Unique Crops</th>
+                <th id="ui-th-data-privacy">Data Privacy</th>
+              </tr>
+            </thead>
+            <tbody id="nodes-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h2 class="card-title" id="ui-contrib-card-title">Contribute Verified Sample (Local-Only Demo)</h2>
+        </div>
+        <p id="ui-contrib-desc" style="font-size: 0.86rem; color: #4b5563; margin-bottom: 12px;">
+          Saves a farmer's verified harvest record strictly inside the chosen regional hub's private CSV (never uploaded to the central database). Then click Run Live FedAvg Round above to update the global AI model privately.
+        </p>
+        <form id="contribute-form">
+          <div class="mini-grid">
+            <div>
+              <label for="c-node" id="ui-contrib-node-lbl">Regional Node</label>
+              <select id="c-node"></select>
+            </div>
+            <div>
+              <label for="c-label" id="ui-contrib-crop-lbl">Verified Crop</label>
+              <select id="c-label"></select>
+            </div>
+          </div>
+
+          <div class="mini-grid">
+            <div><label id="c-lbl-N">N</label><input type="number" id="c-N" value="90" step="1" required /></div>
+            <div><label id="c-lbl-P">P</label><input type="number" id="c-P" value="42" step="1" required /></div>
+            <div><label id="c-lbl-K">K</label><input type="number" id="c-K" value="43" step="1" required /></div>
+            <div><label id="c-lbl-temperature">Temp (°C)</label><input type="number" id="c-temp" value="23.0" step="0.1" required /></div>
+            <div><label id="c-lbl-humidity">Hum (%)</label><input type="number" id="c-hum" value="82.0" step="0.1" required /></div>
+            <div><label id="c-lbl-ph">pH</label><input type="number" id="c-ph" value="6.5" step="0.1" required /></div>
+            <div><label id="c-lbl-rainfall">Rain (mm)</label><input type="number" id="c-rain" value="220.0" step="0.5" required /></div>
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="width:100%;">
+            🔒 <span id="ui-contrib-submit-btn">Save Privately to Local Hub</span>
+          </button>
+          <div class="status-banner" id="contrib-status"></div>
+        </form>
+      </div>
+    </section>
+
+    <!-- Local Audit Log -->
+    <section class="card">
+      <div class="card-header">
+        <h2 class="card-title" id="ui-audit-card-title">Privacy Audit Log (Local-Only Contributions)</h2>
+      </div>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>#</th>
+              <th id="ui-th-timestamp">Timestamp (UTC)</th>
+              <th id="ui-th-audit-node">Node ID</th>
+              <th id="ui-th-audit-hub">Regional Hub</th>
+              <th id="ui-th-crop-label">Crop Label</th>
+              <th id="ui-th-storage-policy">Storage Policy</th>
+            </tr>
+          </thead>
+          <tbody id="audit-tbody">
+            <tr><td colspan="6" style="text-align:center; color:#6b7280;">Loading...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+</body>
+</html>
